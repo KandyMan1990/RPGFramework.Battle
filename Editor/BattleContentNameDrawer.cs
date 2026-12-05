@@ -15,7 +15,7 @@ namespace RPGFramework.Battle.Editor
     {
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            List<string> names = attribute is EnemyNameAttribute ? BattleContentNames.Enemies() : BattleContentNames.EnemyGroups();
+            List<string> names = (attribute as EnemyNameAttribute) != null ? BattleContentNames.Enemies() : BattleContentNames.EnemyGroups();
 
             DropdownField field = new DropdownField(property.displayName, names, -1);
 
