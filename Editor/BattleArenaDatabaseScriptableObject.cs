@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using RPGFramework.Hashing;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,9 +20,112 @@ namespace RPGFramework.Battle.Editor
     [CreateAssetMenu(fileName = "Battle Arena Database", menuName = "RPG Framework/Battle/Battle Arena Database")]
     internal sealed class BattleArenaDatabaseScriptableObject : ScriptableObject
     {
+        internal const string FILE_NAME = "BattleArenaDatabase.cs";
+
         private readonly string m_AssetBundlesPath = Path.Combine(Application.streamingAssetsPath, "Battle");
 
         public BattleArenaDatabaseAssetAuthoring[] m_Arenas;
+
+        [SerializeField]
+        [Tooltip("The folder under Assets the generated " + FILE_NAME + " goes in. The folder decides which assembly compiles it, which must be the one binding the database")]
+        private string m_ScriptFolder;
+
+        [SerializeField]
+        [Tooltip("The namespace of the generated " + FILE_NAME)]
+        private string m_ScriptNamespace;
+
+        /// <summary>What stops <see cref="Export" />; empty when nothing does.</summary>
+        internal string[] Problems
+        {
+            get
+            {
+                List<string> problems = new List<string>();
+
+                if (string.IsNullOrWhiteSpace(m_ScriptFolder) || !m_ScriptFolder.StartsWith("Assets"))
+                {
+                    problems.Add($"{name} has no Script Folder under Assets for {FILE_NAME}: set one in its inspector");
+                }
+
+                if (string.IsNullOrWhiteSpace(m_ScriptNamespace))
+                {
+                    problems.Add($"{name} has no Script Namespace for {FILE_NAME}: set one in its inspector");
+                }
+
+                int count = m_Arenas == null ? 0 : m_Arenas.Length;
+
+                for (int i = 0; i < count; i++)
+                {
+                    GameObject prefab = m_Arenas[i].Prefab;
+
+                    if (prefab == null)
+                    {
+                        problems.Add($"Arena {i} of {name} has no prefab");
+
+                        continue;
+                    }
+
+                    for (int j = 0; j < i; j++)
+                    {
+                        GameObject earlier = m_Arenas[j].Prefab;
+
+                        if (earlier != null && string.Equals(earlier.name, prefab.name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            problems.Add($"Two arenas of {name} are named {prefab.name}, and a bundle's name ignores case");
+
+                            break;
+                        }
+                    }
+                }
+
+                return problems.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Whether the script holds the arenas as they are and each has its bundle. A prefab edited since its bundle was
+        /// built is not seen.
+        /// </summary>
+        internal bool IsExported
+        {
+            get
+            {
+                if (Problems.Length > 0)
+                {
+                    return false;
+                }
+
+                string script = Path.Combine(m_ScriptFolder, FILE_NAME);
+
+                if (!File.Exists(script) || File.ReadAllText(script) != ScriptText(FILE_NAME, m_ScriptNamespace))
+                {
+                    return false;
+                }
+
+                for (int i = 0; i < m_Arenas.Length; i++)
+                {
+                    if (!File.Exists(Path.Combine(m_AssetBundlesPath, m_Arenas[i].Prefab.name.ToLowerInvariant())))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Writes the database script to its folder and builds every arena's bundle, once nothing stops it. A caller
+        /// asks for the compile itself, as the bundle build drops the one the script's write started.
+        /// </summary>
+        /// <returns>Whether the script was written.</returns>
+        internal bool Export()
+        {
+            bool written = BuildScriptFile(m_ScriptFolder, FILE_NAME, m_ScriptNamespace);
+
+            BuildAssetBundles();
+
+            return written;
+        }
 
         /// <summary>
         /// Writes the database script, leaving the file alone when it already holds the same text. A bundle build in the
@@ -35,7 +140,22 @@ namespace RPGFramework.Battle.Editor
             }
 
             string filePath = Path.Combine(path, filename);
+            string file     = ScriptText(filename, namespaceForScript);
 
+            if (File.Exists(filePath) && File.ReadAllText(filePath) == file)
+            {
+                return false;
+            }
+
+            File.WriteAllText(filePath, file);
+
+            AssetDatabase.Refresh();
+
+            return true;
+        }
+
+        private string ScriptText(string filename, string namespaceForScript)
+        {
             StringBuilder sb             = new StringBuilder();
             string        scriptFileName = filename.Split('.')[0];
 
@@ -97,18 +217,7 @@ namespace RPGFramework.Battle.Editor
 
             sb.AppendLine("}");
 
-            string file = sb.ToString();
-
-            if (File.Exists(filePath) && File.ReadAllText(filePath) == file)
-            {
-                return false;
-            }
-
-            File.WriteAllText(filePath, file);
-
-            AssetDatabase.Refresh();
-
-            return true;
+            return sb.ToString();
         }
 
         public void BuildAssetBundles()
@@ -147,175 +256,37 @@ namespace RPGFramework.Battle.Editor
     [CustomEditor(typeof(BattleArenaDatabaseScriptableObject))]
     internal sealed class BattleArenaDatabaseScriptableObjectEditor : UnityEditor.Editor
     {
-        private ModalWindow m_Window;
-
         public override VisualElement CreateInspectorGUI()
         {
             VisualElement root = new VisualElement();
 
             InspectorElement.FillDefaultInspector(root, serializedObject, this);
 
-            Button generateBattleArenaDatabaseScriptButton = new Button(OnGenerateBattleArenaDatabaseScriptButtonClicked)
-                                                             {
-                                                                 text = "Generate BattleArenaDatabase script"
-                                                             };
-
-            root.Add(generateBattleArenaDatabaseScriptButton);
-
-            Button generateAssetBundlesButton = new Button(OnGenerateAssetBundlesButtonClicked)
-                                                {
-                                                    text = "Generate Asset Bundles"
-                                                };
-
-            root.Add(generateAssetBundlesButton);
+            root.Add(new Button(OnExportClicked)
+                     {
+                         text    = "Export",
+                         tooltip = $"Write {BattleArenaDatabaseScriptableObject.FILE_NAME} to the Script Folder and build every arena's bundle, for the editor's active platform"
+                     });
 
             return root;
         }
 
-        private void OnGenerateBattleArenaDatabaseScriptButtonClicked()
+        private void OnExportClicked()
         {
-            m_Window           =  CreateInstance<ModalWindow>();
-            m_Window.OnConfirm += OnGenerateBattleArenaDatabaseScriptButtonClickedCallback;
+            BattleArenaDatabaseScriptableObject database = (BattleArenaDatabaseScriptableObject)target;
+            string[]                            problems = database.Problems;
 
-            m_Window.Init(nameof(BattleArenaDatabaseScriptableObject), "Generate Asset Bundles and BattleArenaDatabase script", "BattleArenaDatabase.cs");
-        }
-
-        private void OnGenerateBattleArenaDatabaseScriptButtonClickedCallback(string path, string filename, string namespaceForScript)
-        {
-            m_Window.OnConfirm -= OnGenerateBattleArenaDatabaseScriptButtonClickedCallback;
-            m_Window           =  null;
-
-            BattleArenaDatabaseScriptableObject battleArenaDatabase = (BattleArenaDatabaseScriptableObject)serializedObject.targetObject;
-
-            battleArenaDatabase.BuildScriptFile(path, filename, namespaceForScript);
-        }
-
-        private void OnGenerateAssetBundlesButtonClicked()
-        {
-            BattleArenaDatabaseScriptableObject battleArenaDatabase = (BattleArenaDatabaseScriptableObject)serializedObject.targetObject;
-
-            battleArenaDatabase.BuildAssetBundles();
-        }
-    }
-
-    public sealed class ModalWindow : EditorWindow
-    {
-        public event Action<string, string, string> OnConfirm;
-
-        private TextField m_PathTextField;
-        private TextField m_FileNameTextField;
-        private TextField m_NamespaceTextField;
-
-        private string m_SelectedDirectory;
-        private string m_AssetType;
-        private string m_FileName;
-
-        public void Init(string assetType, string windowTitle, string filename)
-        {
-            m_AssetType         = assetType;
-            m_FileName          = filename;
-            titleContent        = new GUIContent(windowTitle);
-            minSize             = new Vector2(600, 200);
-            m_SelectedDirectory = EditorPrefs.GetString($"{Application.productName}_SelectedDirectory_{m_AssetType}", Application.dataPath);
-            ShowModal();
-        }
-
-        public void CreateGUI()
-        {
-            VisualElement root = rootVisualElement;
-
-            root.style.paddingTop    = 10;
-            root.style.paddingBottom = 10;
-            root.style.paddingLeft   = 10;
-            root.style.paddingRight  = 10;
-            root.style.flexDirection = FlexDirection.Column;
-
-            VisualElement pathRow = new VisualElement
-                                    {
-                                        style =
-                                        {
-                                            flexDirection = FlexDirection.Row,
-                                            alignItems    = Align.FlexEnd
-                                        }
-                                    };
-
-            m_PathTextField = new TextField("Path:")
-                              {
-                                  value = m_SelectedDirectory
-                              };
-            m_PathTextField.style.flexGrow = 1;
-
-            Button browseButton = new Button(OnBrowseClicked)
-                                  {
-                                      text = "Browse"
-                                  };
-            browseButton.style.flexShrink = 0;
-
-            pathRow.Add(m_PathTextField);
-            pathRow.Add(browseButton);
-
-            if (m_FileName != null)
+            if (problems.Length > 0)
             {
-                m_FileNameTextField = new TextField("File Name:")
-                                      {
-                                          value = EditorPrefs.GetString($"{Application.productName}_FileName_{m_AssetType}", m_FileName)
-                                      };
+                Debug.LogError($"{nameof(BattleArenaDatabaseScriptableObject)}::{nameof(OnExportClicked)} Not exported — {problems.Length} problem(s):\n  {string.Join("\n  ", problems)}");
+
+                return;
             }
 
-            m_NamespaceTextField = new TextField("Namespace:")
-                                   {
-                                       value = EditorPrefs.GetString($"{Application.productName}_Namespace_{m_AssetType}", "MyNamespace")
-                                   };
-
-            VisualElement buttonRow = new VisualElement
-                                      {
-                                          style =
-                                          {
-                                              flexDirection  = FlexDirection.Row,
-                                              justifyContent = Justify.SpaceBetween
-                                          }
-                                      };
-
-            Button continueButton = new Button(OnButtonConfirm)
-                                    {
-                                        text = "Generate"
-                                    };
-
-            buttonRow.Add(continueButton);
-
-            root.Add(pathRow);
-            if (m_FileName != null)
+            if (database.Export())
             {
-                root.Add(m_FileNameTextField);
+                CompilationPipeline.RequestScriptCompilation();
             }
-
-            root.Add(m_NamespaceTextField);
-            root.Add(buttonRow);
-        }
-
-        private void OnBrowseClicked()
-        {
-            string folderPath = EditorUtility.OpenFolderPanel("Select Folder", m_SelectedDirectory, string.Empty);
-
-            if (!string.IsNullOrEmpty(folderPath))
-            {
-                m_SelectedDirectory   = folderPath;
-                m_PathTextField.value = m_SelectedDirectory;
-            }
-        }
-
-        private void OnButtonConfirm()
-        {
-            EditorPrefs.SetString($"{Application.productName}_SelectedDirectory_{m_AssetType}", m_SelectedDirectory);
-            if (m_FileName != null)
-            {
-                EditorPrefs.SetString($"{Application.productName}_FileName_{m_AssetType}", m_FileNameTextField.value);
-            }
-
-            EditorPrefs.SetString($"{Application.productName}_Namespace_{m_AssetType}", m_NamespaceTextField.value);
-
-            OnConfirm?.Invoke(m_SelectedDirectory, m_FileNameTextField?.value, m_NamespaceTextField.value);
-            Close();
         }
     }
 }
