@@ -4,6 +4,7 @@
     "references": [
         "RPGFramework.Battle",
         "RPGFramework.Battle.SharedTypes",
+        "RPGFramework.Core.Editor",
         "RPGFramework.Hashing"
     ],
     "includePlatforms": [
