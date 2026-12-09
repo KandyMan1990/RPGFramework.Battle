@@ -32,6 +32,10 @@ namespace RPGFramework.Battle.Databases
         internal EncounterLevel Level     => m_Level;
 
 #if UNITY_EDITOR
+        internal const string NAME = nameof(m_Name);
+
+        internal string EnemyGroupName => m_EnemyGroup;
+
         /// <summary>Keeps a battle's own flags only, and a level rule that can be met.</summary>
         internal void Validate()
         {

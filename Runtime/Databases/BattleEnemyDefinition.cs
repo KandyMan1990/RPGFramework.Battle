@@ -11,6 +11,8 @@ namespace RPGFramework.Battle.Databases
         private string m_Name;
 
 #if UNITY_EDITOR
+        internal const string NAME = nameof(m_Name);
+
         internal string Name => m_Name;
 #endif
     }

@@ -1,5 +1,8 @@
 using System;
 using UnityEngine;
+#if UNITY_EDITOR
+using System.Collections.Generic;
+#endif
 
 namespace RPGFramework.Battle.Databases
 {
@@ -15,7 +18,11 @@ namespace RPGFramework.Battle.Databases
         private string[] m_Enemies = Array.Empty<string>();
 
 #if UNITY_EDITOR
+        internal const string NAME = nameof(m_Name);
+
         internal string Name => m_Name;
+
+        internal IReadOnlyList<string> Enemies => m_Enemies;
 #endif
     }
 }

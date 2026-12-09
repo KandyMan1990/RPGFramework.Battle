@@ -12,6 +12,8 @@ namespace RPGFramework.Battle.Databases
         private BattleEnemyGroupDefinition[] m_EnemyGroups = Array.Empty<BattleEnemyGroupDefinition>();
 
 #if UNITY_EDITOR
+        internal const string ENEMY_GROUPS = nameof(m_EnemyGroups);
+
         internal IReadOnlyList<BattleEnemyGroupDefinition> EnemyGroups => m_EnemyGroups;
 #endif
     }

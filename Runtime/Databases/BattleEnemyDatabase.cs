@@ -15,6 +15,8 @@ namespace RPGFramework.Battle.Databases
         private BattleEnemyDefinition[] m_Enemies = Array.Empty<BattleEnemyDefinition>();
 
 #if UNITY_EDITOR
+        internal const string ENEMIES = nameof(m_Enemies);
+
         internal IReadOnlyList<BattleEnemyDefinition> Enemies => m_Enemies;
 #endif
     }

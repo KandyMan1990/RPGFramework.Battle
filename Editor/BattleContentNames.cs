@@ -74,6 +74,67 @@ namespace RPGFramework.Battle.Editor
             return names;
         }
 
+        /// <summary>Each of the project's enemy groups naming <paramref name="enemy" />, as Delete names them.</summary>
+        internal static string[] GroupsNaming(string enemy)
+        {
+            List<string>               groups    = new List<string>();
+            BattleEnemyGroupDatabase[] databases = Load<BattleEnemyGroupDatabase>();
+
+            for (int i = 0; i < databases.Length; i++)
+            {
+                for (int j = 0; j < databases[i].EnemyGroups.Count; j++)
+                {
+                    BattleEnemyGroupDefinition group = databases[i].EnemyGroups[j];
+
+                    if (group != null && Holds(group.Enemies, enemy))
+                    {
+                        groups.Add(GroupName(group.Name));
+                    }
+                }
+            }
+
+            return groups.ToArray();
+        }
+
+        /// <summary>Each of the project's encounters fighting <paramref name="group" />, as Delete names them.</summary>
+        internal static string[] EncountersNaming(string group)
+        {
+            List<string>              encounters = new List<string>();
+            BattleEncounterDatabase[] databases  = Load<BattleEncounterDatabase>();
+
+            for (int i = 0; i < databases.Length; i++)
+            {
+                for (int j = 0; j < databases[i].Encounters.Count; j++)
+                {
+                    BattleEncounterDefinition encounter = databases[i].Encounters[j];
+
+                    if (encounter != null && encounter.EnemyGroupName == group)
+                    {
+                        encounters.Add(EncounterName(encounter.Name));
+                    }
+                }
+            }
+
+            return encounters.ToArray();
+        }
+
+        private static bool Holds(IReadOnlyList<string> names, string name)
+        {
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i] == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string GroupName(string name) => "the enemy group " + name;
+
+        private static string EncounterName(string name) => "the encounter " + name;
+
         private static void Add(List<string> names, string name)
         {
             if (!string.IsNullOrEmpty(name) && !names.Contains(name))

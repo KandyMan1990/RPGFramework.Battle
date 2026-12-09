@@ -27,6 +27,8 @@ namespace RPGFramework.Battle.Databases
         private Dictionary<ulong, BattleEncounterDefinition> m_ByNameHash;
 
 #if UNITY_EDITOR
+        internal const string ENCOUNTERS = nameof(m_Encounters);
+
         internal IReadOnlyList<BattleEncounterDefinition> Encounters => m_Encounters;
 
         // As it is edited; a player only ever loads it.
