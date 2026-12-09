@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using RPGFramework.Core.Editor;
 using RPGFramework.Hashing;
 using UnityEditor;
-using UnityEditor.Compilation;
-using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,6 +20,7 @@ namespace RPGFramework.Battle.Editor
     internal sealed class BattleArenaDatabaseScriptableObject : ScriptableObject
     {
         internal const string FILE_NAME = "BattleArenaDatabase.cs";
+        internal const string ARENAS    = nameof(m_Arenas);
 
         private readonly string m_AssetBundlesPath = Path.Combine(Application.streamingAssetsPath, "Battle");
 
@@ -253,40 +253,28 @@ namespace RPGFramework.Battle.Editor
         }
     }
 
+    /// <summary>
+    /// Inspector for <see cref="BattleArenaDatabaseScriptableObject" />: its arenas master–detail, Add making an empty
+    /// prefab, the script's folder and namespace, and its export through the Game Data window's own.
+    /// </summary>
     [CustomEditor(typeof(BattleArenaDatabaseScriptableObject))]
     internal sealed class BattleArenaDatabaseScriptableObjectEditor : UnityEditor.Editor
     {
+        private const string PREFAB   = nameof(BattleArenaDatabaseAssetAuthoring.Prefab);
+        private const string EXPORTED = "The script and the bundles hold these arenas as they are.";
+        private const string STALE    = "The script or the bundles are out of date: export again before playing or building.";
+
         public override VisualElement CreateInspectorGUI()
         {
-            VisualElement root = new VisualElement();
+            IDatabaseInspectorFactory inspectors = new DatabaseInspectorFactory();
+            IExportPanelFactory       exports    = new ExportPanelFactory();
 
-            InspectorElement.FillDefaultInspector(root, serializedObject, this);
+            VisualElement root = inspectors.CreateForAssets(serializedObject, BattleArenaDatabaseScriptableObject.ARENAS, PREFAB, new ArenaPrefabFactory());
 
-            root.Add(new Button(OnExportClicked)
-                     {
-                         text    = "Export",
-                         tooltip = $"Write {BattleArenaDatabaseScriptableObject.FILE_NAME} to the Script Folder and build every arena's bundle, for the editor's active platform"
-                     });
+            root.Add(exports.Create(serializedObject, new ArenaDatabaseExport(), EXPORTED, STALE,
+                                    $"Write {BattleArenaDatabaseScriptableObject.FILE_NAME} to the Script Folder and build every arena's bundle, for the editor's active platform"));
 
             return root;
-        }
-
-        private void OnExportClicked()
-        {
-            BattleArenaDatabaseScriptableObject database = (BattleArenaDatabaseScriptableObject)target;
-            string[]                            problems = database.Problems;
-
-            if (problems.Length > 0)
-            {
-                Debug.LogError($"{nameof(BattleArenaDatabaseScriptableObject)}::{nameof(OnExportClicked)} Not exported — {problems.Length} problem(s):\n  {string.Join("\n  ", problems)}");
-
-                return;
-            }
-
-            if (database.Export())
-            {
-                CompilationPipeline.RequestScriptCompilation();
-            }
         }
     }
 }
