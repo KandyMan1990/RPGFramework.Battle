@@ -114,17 +114,44 @@ namespace RPGFramework.Battle.Editor
         }
 
         /// <summary>
-        /// Writes the database script to its folder and builds every arena's bundle, once nothing stops it. A caller
-        /// asks for the compile itself, as the bundle build drops the one the script's write started.
+        /// Writes the database script to its folder and builds the arenas' bundles, Unity building again only those that
+        /// changed unless asked to rebuild them all, once nothing stops it. A caller asks for the compile itself, as the
+        /// bundle build drops the one the script's write started.
         /// </summary>
         /// <returns>Whether the script was written.</returns>
-        internal bool Export()
+        internal bool Export(bool rebuild)
         {
             bool written = BuildScriptFile(m_ScriptFolder, FILE_NAME, m_ScriptNamespace);
 
-            BuildAssetBundles();
+            BuildBundlesFor(EditorUserBuildSettings.activeBuildTarget, rebuild);
 
             return written;
+        }
+
+        /// <summary>
+        /// For a player build: the arenas' bundles built for its platform, and the database script compared, as a build
+        /// cannot compile one it writes.
+        /// </summary>
+        /// <returns>What refuses the build: the database's problems, or a script that would change; empty when nothing does.</returns>
+        internal string[] BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            string[] problems = Problems;
+
+            if (problems.Length > 0)
+            {
+                return problems;
+            }
+
+            string script = Path.Combine(m_ScriptFolder, FILE_NAME);
+
+            if (!File.Exists(script) || File.ReadAllText(script) != ScriptText(FILE_NAME, m_ScriptNamespace))
+            {
+                return new[] { $"{script} would change: Export All, let it compile, then build" };
+            }
+
+            BuildBundlesFor(platform, rebuild);
+
+            return Array.Empty<string>();
         }
 
         /// <summary>
@@ -220,34 +247,43 @@ namespace RPGFramework.Battle.Editor
             return sb.ToString();
         }
 
+        /// <summary>Builds every arena's bundle for the editor's active platform.</summary>
         public void BuildAssetBundles()
+        {
+            BuildBundlesFor(EditorUserBuildSettings.activeBuildTarget, false);
+        }
+
+        private void BuildBundlesFor(BuildTarget platform, bool rebuild)
         {
             if (m_Arenas.Length == 0)
             {
                 return;
             }
 
-            if (Directory.Exists(m_AssetBundlesPath))
-            {
-                Directory.Delete(m_AssetBundlesPath, true);
-            }
-
+            // The folder is kept, so Unity builds again only the arenas whose assets changed.
             Directory.CreateDirectory(m_AssetBundlesPath);
 
             AssetBundleBuild[] arenasToBuild = new AssetBundleBuild[m_Arenas.Length];
+            string[]           bundleNames   = new string[m_Arenas.Length];
 
             for (int i = 0; i < m_Arenas.Length; i++)
             {
                 string prefabPath = AssetDatabase.GetAssetPath(m_Arenas[i].Prefab);
 
+                bundleNames[i]   = m_Arenas[i].Prefab.name;
                 arenasToBuild[i] = new AssetBundleBuild
                                    {
-                                       assetBundleName = m_Arenas[i].Prefab.name,
+                                       assetBundleName = bundleNames[i],
                                        assetNames      = new string[] { prefabPath }
                                    };
             }
 
-            BuildPipeline.BuildAssetBundles(m_AssetBundlesPath, arenasToBuild, BuildAssetBundleOptions.StrictMode, EditorUserBuildSettings.activeBuildTarget);
+            BuildAssetBundleOptions options = rebuild ? BuildAssetBundleOptions.StrictMode | BuildAssetBundleOptions.ForceRebuildAssetBundle : BuildAssetBundleOptions.StrictMode;
+
+            BuildPipeline.BuildAssetBundles(m_AssetBundlesPath, arenasToBuild, options, platform);
+
+            IAssetBundleFolder folder = new AssetBundleFolder();
+            folder.DeleteAllBut(m_AssetBundlesPath, bundleNames);
 
             AssetDatabase.Refresh();
         }

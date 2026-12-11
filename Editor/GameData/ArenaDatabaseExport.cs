@@ -19,17 +19,7 @@ namespace RPGFramework.Battle.Editor
             {
                 string[] paths = ProjectDatabasePaths();
 
-                if (paths.Length == 0)
-                {
-                    return Array.Empty<string>();
-                }
-
-                if (paths.Length > 1)
-                {
-                    return new[] { $"{paths.Length} {TITLE}s in the project ({string.Join(", ", paths)}), where a game has one" };
-                }
-
-                return Load(paths[0]).Problems;
+                return paths.Length == 1 ? Load(paths[0]).Problems : NotOne(paths);
             }
         }
 
@@ -43,11 +33,29 @@ namespace RPGFramework.Battle.Editor
             }
         }
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
             string[] paths = ProjectDatabasePaths();
 
-            return paths.Length == 1 && Load(paths[0]).Export();
+            return paths.Length == 1 && Load(paths[0]).Export(rebuild);
+        }
+
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            string[] paths = ProjectDatabasePaths();
+
+            return paths.Length == 1 ? Load(paths[0]).BuildForPlayer(platform, rebuild) : NotOne(paths);
+        }
+
+        // What stops a project with no database, or several, which has nothing to export or cannot tell which to.
+        private static string[] NotOne(string[] paths)
+        {
+            if (paths.Length == 0)
+            {
+                return Array.Empty<string>();
+            }
+
+            return new[] { $"{paths.Length} {TITLE}s in the project ({string.Join(", ", paths)}), where a game has one" };
         }
 
         private static string[] ProjectDatabasePaths()
