@@ -9,7 +9,7 @@ namespace RPGFramework.Battle.Editor
     {
         private const string TITLE = "Battle Arena Database";
 
-        string IGameDataExport.Tab => GameDataTabs.ARENAS;
+        string IGameDataExport.Tab => GameDataTabs.BATTLE_ARENAS;
 
         int IGameDataExport.Order => GameDataExportOrder.ARENAS;
 
