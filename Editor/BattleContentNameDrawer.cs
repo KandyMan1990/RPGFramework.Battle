@@ -19,6 +19,7 @@ namespace RPGFramework.Battle.Editor
 
             DropdownField field = new DropdownField(property.displayName, names, -1);
 
+            field.AddToClassList(BaseField<string>.alignedFieldUssClassName);
             field.SetValueWithoutNotify(property.stringValue);
             field.RegisterValueChangedCallback(e =>
                                                {

@@ -1,3 +1,4 @@
+using System;
 using RPGFramework.Battle.Databases;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -18,6 +19,11 @@ namespace RPGFramework.Battle.Editor
             EnumField    partyLevel = new EnumField("Party Level", EncounterPartyLevel.Average);
             IntegerField low        = new IntegerField();
             IntegerField high       = new IntegerField();
+
+            ruleField.AddToClassList(BaseField<Enum>.alignedFieldUssClassName);
+            partyLevel.AddToClassList(BaseField<Enum>.alignedFieldUssClassName);
+            low.AddToClassList(BaseField<int>.alignedFieldUssClassName);
+            high.AddToClassList(BaseField<int>.alignedFieldUssClassName);
 
             ruleField.BindProperty(rule);
             partyLevel.BindProperty(property.FindPropertyRelative("m_PartyLevel"));
