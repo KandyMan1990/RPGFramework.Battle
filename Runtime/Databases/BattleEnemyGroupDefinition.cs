@@ -1,4 +1,5 @@
 using System;
+using RPGFramework.Hashing;
 using UnityEngine;
 #if UNITY_EDITOR
 using System.Collections.Generic;
@@ -8,7 +9,7 @@ namespace RPGFramework.Battle.Databases
 {
     /// <summary>A group of enemies fought together, by name, holding its enemies by theirs.</summary>
     [Serializable]
-    internal sealed class BattleEnemyGroupDefinition
+    public sealed class BattleEnemyGroupDefinition
     {
         [SerializeField]
         private string m_Name;
@@ -17,10 +18,24 @@ namespace RPGFramework.Battle.Databases
         [EnemyName]
         private string[] m_Enemies = Array.Empty<string>();
 
+        internal string Name => m_Name;
+
+        /// <summary>Whether one of its enemies is named by <paramref name="nameHash" />.</summary>
+        internal bool Holds(ulong nameHash)
+        {
+            for (int i = 0; i < m_Enemies.Length; i++)
+            {
+                if (Fnv1a64.Hash(m_Enemies[i]) == nameHash)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
 #if UNITY_EDITOR
         internal const string NAME = nameof(m_Name);
-
-        internal string Name => m_Name;
 
         internal IReadOnlyList<string> Enemies => m_Enemies;
 #endif

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using RPGFramework.Audio;
 using RPGFramework.Battle.Databases;
@@ -7,6 +8,7 @@ using RPGFramework.Battle.SharedTypes;
 using RPGFramework.Battle.SharedTypes.Constants;
 using RPGFramework.Battle.SharedTypes.Stores;
 using RPGFramework.Core;
+using RPGFramework.Core.Databases;
 using RPGFramework.Core.Input;
 using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SharedTypes;
@@ -20,6 +22,10 @@ namespace RPGFramework.Battle
 {
     internal sealed class BattleModule : IBattleModule, IUpdatable
     {
+        // The states a battle raises an enemy's codex entry to.
+        private const byte MET    = 1;
+        private const byte BEATEN = 2;
+
         private readonly ICoreModule               m_CoreModule;
         private readonly IDIResolver               m_DIResolver;
         private readonly IInputRouter              m_InputRouter;
@@ -32,15 +38,19 @@ namespace RPGFramework.Battle
         private readonly IBattleAudioProvider      m_AudioProvider;
         private readonly IBattleArenaLoader        m_ArenaLoader;
         private readonly IBattleEncounterDatabase  m_EncounterDatabase;
+        private readonly IBattleEnemyGroupDatabase m_EnemyGroupDatabase;
+        private readonly ICodexDatabaseLoader      m_CodexDatabaseLoader;
+        private readonly ICodexStateStore          m_CodexStateStore;
         private readonly ICountdownStore           m_CountdownStore;
         private readonly IBattleModeStore          m_BattleModeStore;
         private readonly CountdownLabel            m_Countdown;
         private readonly IModuleScene              m_ModuleScene;
 
-        private InputAdapter m_InputAdapter;
-        private BattleArgs   m_BattleArgs;
-        private BattleFlags  m_Flags;
-        private bool         m_CarriesCountdown;
+        private InputAdapter               m_InputAdapter;
+        private BattleArgs                 m_BattleArgs;
+        private BattleEnemyGroupDefinition m_EnemyGroup;
+        private BattleFlags                m_Flags;
+        private bool                       m_CarriesCountdown;
 
         public BattleModule(ICoreModule               coreModule,
                             IDIResolver               diResolver,
@@ -52,6 +62,9 @@ namespace RPGFramework.Battle
                             IBattleAudioProvider      battleAudioProvider,
                             IBattleArenaLoader        arenaLoader,
                             IBattleEncounterDatabase  encounterDatabase,
+                            IBattleEnemyGroupDatabase enemyGroupDatabase,
+                            ICodexDatabaseLoader      codexDatabaseLoader,
+                            ICodexStateStore          codexStateStore,
                             ICountdownStore           countdownStore,
                             IBattleModeStore          battleModeStore,
                             IModuleScene              moduleScene)
@@ -66,6 +79,9 @@ namespace RPGFramework.Battle
             m_AudioProvider            = battleAudioProvider;
             m_ArenaLoader              = arenaLoader;
             m_EncounterDatabase        = encounterDatabase;
+            m_EnemyGroupDatabase       = enemyGroupDatabase;
+            m_CodexDatabaseLoader      = codexDatabaseLoader;
+            m_CodexStateStore          = codexStateStore;
             m_CountdownStore           = countdownStore;
             m_BattleModeStore          = battleModeStore;
             m_Countdown                = new CountdownLabel(countdownStore);
@@ -87,7 +103,10 @@ namespace RPGFramework.Battle
 
             BattleEncounterDefinition encounter = m_EncounterDatabase.Get(m_BattleArgs.Encounter);
 
-            m_Flags = m_BattleArgs.Flags | encounter.Flags;
+            m_EnemyGroup = m_EnemyGroupDatabase.Get(encounter.EnemyGroup);
+            m_Flags      = m_BattleArgs.Flags | encounter.Flags;
+
+            await RaiseCodexEntriesAsync(MET);
 
             m_CarriesCountdown = m_CountdownStore.IsShown &&
                                  (HasFlag(BattleFlags.INHERIT_COUNTDOWN_TIMER) || (m_BattleModeStore.Mode & BattleFlags.INHERIT_COUNTDOWN_TIMER) != 0);
@@ -105,8 +124,7 @@ namespace RPGFramework.Battle
 
             // TODO:
             // get asset bundle holding player(s) from battle actors db
-            // get list of enemies using enemy group id from battle actors db
-            // for each enemy
+            // for each enemy of m_EnemyGroup
             //     get asset bundle holding enemy from battle actors db
             // load and init players
             // load and init enemies
@@ -149,7 +167,30 @@ namespace RPGFramework.Battle
                                        : HasRunOutOfTime()         ? BattleCompleteState.OUT_OF_TIME
                                                                    : BattleCompleteState.VICTORY;
 
+            if (result == BattleCompleteState.VICTORY)
+            {
+                await RaiseCodexEntriesAsync(BEATEN);
+            }
+
             SetBattleComplete(result);
+        }
+
+        // Each entry of the codex named like an enemy of the group, as a bestiary's are, raised to the state; the codex is
+        // read for it and let go, held through no battle.
+        private async Task RaiseCodexEntriesAsync(byte state)
+        {
+            using (ICodexDatabase codex = await m_CodexDatabaseLoader.LoadAsync())
+            {
+                IReadOnlyList<CodexEntryDefinition> entries = codex.Entries;
+
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    if (m_EnemyGroup.Holds(entries[i].Entry))
+                    {
+                        m_CodexStateStore.Raise(entries[i], state);
+                    }
+                }
+            }
         }
 
         private bool HasFlag(BattleFlags flag)
