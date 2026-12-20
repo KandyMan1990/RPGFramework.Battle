@@ -14,14 +14,14 @@ Battle has no release yet, so its line follows its `main` branch, which moves on
 update it, take every line again from this README on `main`.
 
 ```json
-"com.rpgframework.audio": "https://github.com/KandyMan1990/RPGFramework.Audio.git#v8.1.0",
+"com.rpgframework.audio": "https://github.com/KandyMan1990/RPGFramework.Audio.git#v8.2.0",
 "com.rpgframework.battle": "https://github.com/KandyMan1990/RPGFramework.Battle.git",
-"com.rpgframework.battle.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Battle.SharedTypes.git#v0.3.0",
-"com.rpgframework.core": "https://github.com/KandyMan1990/RPGFramework.Core.git#v0.11.0",
+"com.rpgframework.battle.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Battle.SharedTypes.git#v0.3.1",
+"com.rpgframework.core": "https://github.com/KandyMan1990/RPGFramework.Core.git#v0.12.0",
 "com.rpgframework.core.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Core.SharedTypes.git#v0.4.0",
-"com.rpgframework.di": "https://github.com/KandyMan1990/RPGFramework.DI.git#v7.0.1",
+"com.rpgframework.di": "https://github.com/KandyMan1990/RPGFramework.DI.git#v7.1.0",
 "com.rpgframework.hashing": "https://github.com/KandyMan1990/RPGFramework.Hashing.git#v3.0.0",
-"com.rpgframework.localisation": "https://github.com/KandyMan1990/RPGFramework.Localisation.git#v4.2.0"
+"com.rpgframework.localisation": "https://github.com/KandyMan1990/RPGFramework.Localisation.git#v4.2.1"
 ```
 
 ## Setting up the battle scene
