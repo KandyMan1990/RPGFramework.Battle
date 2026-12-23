@@ -32,7 +32,6 @@ namespace RPGFramework.Battle
         private readonly IBattleArgsStore          m_BattleArgsStore;
         private readonly IBattleCompleteStateStore m_BattleCompleteStateStore;
         private readonly IBattleModule             m_BattleModule;
-        private readonly VisualElement             m_UIContainer;
         private readonly IMusicPlayer              m_MusicPlayer;
         private readonly ISfxPlayer                m_SfxPlayer;
         private readonly IBattleAudioProvider      m_AudioProvider;
@@ -47,6 +46,7 @@ namespace RPGFramework.Battle
         private readonly IModuleScene              m_ModuleScene;
 
         private InputAdapter               m_InputAdapter;
+        private VisualElement              m_UIContainer;
         private BattleArgs                 m_BattleArgs;
         private BattleEnemyGroupDefinition m_EnemyGroup;
         private BattleFlags                m_Flags;
@@ -87,15 +87,14 @@ namespace RPGFramework.Battle
             m_Countdown                = new CountdownLabel(countdownStore);
             m_ModuleScene              = moduleScene;
             m_BattleModule             = this;
-
-            UIDocument uIDocument = m_ModuleScene.Find<UIDocument>();
-            m_UIContainer = uIDocument.rootVisualElement;
         }
 
         async Task IModule.OnEnterAsync(byte entry)
         {
             m_InputAdapter = m_ModuleScene.Find<InputAdapter>();
             m_DIResolver.InjectInto(m_InputAdapter);
+
+            m_UIContainer = await m_ModuleScene.FindUIRootAsync();
 
             m_BattleCompleteStateStore.Set(BattleCompleteState.BATTLE_STILL_ACTIVE);
 

@@ -26,7 +26,8 @@ update it, take every line again from this README on `main`.
 
 ## Setting up the battle scene
 
-Your battle scene's installer binds what the battles fight:
+Your battle scene holds a **Battle Module** object (GameObject › RPG Framework › Battle › Battle Module), which binds the
+battle itself, with the Panel Renderer its UI is drawn in. The scene's installer binds what the battles fight:
 
 - the **Encounter Database**, as `IBattleEncounterDatabase`: each encounter a script or a field starts, by name;
 - the **Enemy Group Database**, as `IBattleEnemyGroupDatabase`: the enemies each encounter fights, both databases made

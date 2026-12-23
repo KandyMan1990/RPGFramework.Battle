@@ -3,9 +3,11 @@ using RPGFramework.Battle.SharedTypes;
 using RPGFramework.Core;
 using RPGFramework.DI;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace RPGFramework.Battle
 {
+    [RequireComponent(typeof(PanelRenderer))]
     internal sealed class BattleModuleMonoBehaviour : MonoBehaviour, IModuleBindings
     {
         void IModuleBindings.Bind(IDIContainer sceneContainer)
