@@ -46,7 +46,7 @@ namespace RPGFramework.Battle
         private readonly IModuleScene              m_ModuleScene;
 
         private InputAdapter               m_InputAdapter;
-        private VisualElement              m_UIContainer;
+        private VisualElement              m_RootElement;
         private BattleArgs                 m_BattleArgs;
         private BattleEnemyGroupDefinition m_EnemyGroup;
         private BattleFlags                m_Flags;
@@ -94,7 +94,8 @@ namespace RPGFramework.Battle
             m_InputAdapter = m_ModuleScene.Find<InputAdapter>();
             m_DIResolver.InjectInto(m_InputAdapter);
 
-            m_UIContainer = await m_ModuleScene.FindUIRootAsync();
+            VisualElement screen = await m_ModuleScene.FindUIRootAsync();
+            m_RootElement = screen.Q("Root");
 
             m_BattleCompleteStateStore.Set(BattleCompleteState.BATTLE_STILL_ACTIVE);
 
@@ -112,7 +113,7 @@ namespace RPGFramework.Battle
 
             if (m_CarriesCountdown)
             {
-                m_UIContainer.Add(m_Countdown);
+                m_RootElement.Add(m_Countdown);
                 m_Countdown.Tick(0f);
 
                 UpdateManager.RegisterUpdatable(this);
