@@ -212,7 +212,7 @@ namespace RPGFramework.Battle
 
         void IUpdatable.Update()
         {
-            m_Countdown.Tick(Time.unscaledDeltaTime);
+            m_Countdown.Tick(FrameTime.Unscaled);
         }
 
         async Task IModule.OnExitAsync()
