@@ -30,10 +30,30 @@ Your battle scene holds a **Battle Module** object (GameObject › RPG Framework
 battle itself, with the Panel Renderer its UI is drawn in. The scene's installer binds what the battles fight:
 
 - the **Encounter Database**, as `IBattleEncounterDatabase`: each encounter a script or a field starts, by name;
-- the **Enemy Group Database**, as `IBattleEnemyGroupDatabase`: the enemies each encounter fights, both databases made
-  from Create › RPG Framework › Battle;
+- the **Enemy Group Database**, as `IBattleEnemyGroupDatabase`: the enemies each encounter fights;
+- the **Enemy Database**, as `IBattleEnemyDatabase`: every enemy, and what beating it gives. All three databases are made from
+  Create › RPG Framework › Battle;
 - the **Battle Audio Provider**, as `IBattleAudioProvider`, and the arena database the Battle Arenas export writes, as
   `IBattleArenaDatabase`.
+
+Your global installer binds what outlives a battle, among it `IBattleSpoilsStore` to `BattleSpoilsStore`.
+
+## What a battle gives
+
+In the Enemy Database, or the Game Data window's Enemies tab, each enemy says what beating it gives:
+
+- **Points**, by name. The kinds are listed above the enemies: `Experience`, which raises levels (RPGFramework.Core's README,
+  *Experience and levels*), and any of your own. Every member of the party still standing gets the whole amount of each, or the
+  party gets it once where the kind is **For The Party**.
+- **Money**.
+- **Drops**, each with a chance from 1 to 100 and what drops when it does: one of its choices, picked by their parts, so a choice
+  with 3 parts beside one with 1 drops three times in four. A drop is an item, a piece of equipment or goods of your own that are
+  given to the party, whether or not a shop sells it; goods bought for one member cannot be won. Each drop is rolled by itself.
+
+A battle that is won adds up its enemies and leaves the result in `IBattleSpoilsStore`, from which your module router opens the
+victory screens (RPGFramework.Menu's README, *The victory screens*); the default router does. An encounter, a script's call or the
+battle mode can take away the experience (`DISABLE_EXPERIENCE`) or everything (`DISABLE_SPOILS`). A battle whose enemies give
+nothing, or whose drops all missed, goes straight back.
 
 ## The bestiary
 

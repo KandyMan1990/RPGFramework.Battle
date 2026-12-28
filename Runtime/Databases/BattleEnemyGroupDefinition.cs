@@ -20,6 +20,12 @@ namespace RPGFramework.Battle.Databases
 
         internal string Name => m_Name;
 
+        /// <summary>How many enemies it holds.</summary>
+        internal int Count => m_Enemies.Length;
+
+        /// <summary>One of its enemies, by the hash of its name; the same enemy may stand in it more than once.</summary>
+        internal ulong GetEnemy(int index) => Fnv1a64.Hash(m_Enemies[index]);
+
         /// <summary>Whether one of its enemies is named by <paramref name="nameHash" />.</summary>
         internal bool Holds(ulong nameHash)
         {

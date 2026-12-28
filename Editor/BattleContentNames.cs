@@ -24,6 +24,44 @@ namespace RPGFramework.Battle.Editor
             return names;
         }
 
+        /// <summary>Every kind of points the project's enemies can give.</summary>
+        internal static List<string> Points()
+        {
+            List<string>          names     = new List<string>();
+            BattleEnemyDatabase[] databases = Load<BattleEnemyDatabase>();
+
+            for (int i = 0; i < databases.Length; i++)
+            {
+                for (int j = 0; j < databases[i].Points.Count; j++)
+                {
+                    Add(names, databases[i].Points[j]?.Name);
+                }
+            }
+
+            return names;
+        }
+
+        /// <summary>Whether beating any of the project's enemies can give anything.</summary>
+        internal static bool AnyGiven()
+        {
+            BattleEnemyDatabase[] databases = Load<BattleEnemyDatabase>();
+
+            for (int i = 0; i < databases.Length; i++)
+            {
+                for (int j = 0; j < databases[i].Enemies.Count; j++)
+                {
+                    BattleEnemyDefinition enemy = databases[i].Enemies[j];
+
+                    if (enemy != null && enemy.GivesSomething)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         internal static List<string> EnemyGroups()
         {
             List<string>               names     = new List<string>();

@@ -14,6 +14,7 @@ namespace RPGFramework.Battle
         {
             sceneContainer.BindSingletonIfNotRegistered<IBattleArenaLoader, BattleArenaLoader>();
             sceneContainer.BindSingletonIfNotRegistered<IBattleArenaPresentation, BattleArenaPresentation>();
+            sceneContainer.BindSingletonIfNotRegistered<IEnemySpoils, EnemySpoils>();
             sceneContainer.BindSingletonIfNotRegistered<IBattleModule, BattleModule>();
         }
     }

@@ -31,6 +31,8 @@ namespace RPGFramework.Battle
         private readonly IInputRouter              m_InputRouter;
         private readonly IBattleArgsStore          m_BattleArgsStore;
         private readonly IBattleCompleteStateStore m_BattleCompleteStateStore;
+        private readonly IBattleSpoilsStore        m_BattleSpoilsStore;
+        private readonly IEnemySpoils              m_EnemySpoils;
         private readonly IBattleModule             m_BattleModule;
         private readonly IMusicPlayer              m_MusicPlayer;
         private readonly ISfxPlayer                m_SfxPlayer;
@@ -57,6 +59,8 @@ namespace RPGFramework.Battle
                             IInputRouter              inputRouter,
                             IBattleArgsStore          battleArgsStore,
                             IBattleCompleteStateStore battleCompleteStateStore,
+                            IBattleSpoilsStore        battleSpoilsStore,
+                            IEnemySpoils              enemySpoils,
                             IMusicPlayer              musicPlayer,
                             ISfxPlayer                sfxPlayer,
                             IBattleAudioProvider      battleAudioProvider,
@@ -74,6 +78,8 @@ namespace RPGFramework.Battle
             m_InputRouter              = inputRouter;
             m_BattleArgsStore          = battleArgsStore;
             m_BattleCompleteStateStore = battleCompleteStateStore;
+            m_BattleSpoilsStore        = battleSpoilsStore;
+            m_EnemySpoils              = enemySpoils;
             m_MusicPlayer              = musicPlayer;
             m_SfxPlayer                = sfxPlayer;
             m_AudioProvider            = battleAudioProvider;
@@ -98,6 +104,7 @@ namespace RPGFramework.Battle
             m_RootElement = screen.Q("Root");
 
             m_BattleCompleteStateStore.Set(BattleCompleteState.BATTLE_STILL_ACTIVE);
+            m_BattleSpoilsStore.Set(null);
 
             m_BattleArgs = m_BattleArgsStore.Args;
 
@@ -172,7 +179,7 @@ namespace RPGFramework.Battle
                 await RaiseCodexEntriesAsync(BEATEN);
             }
 
-            SetBattleComplete(result);
+            await EndAsync(result);
         }
 
         // Each entry of the codex named like an enemy of the group, as a bestiary's are, raised to the state; the codex is
@@ -221,59 +228,48 @@ namespace RPGFramework.Battle
         Task IModule.OnSuspendAsync()
         {
             m_InputAdapter.Disable();
+            UpdateManager.UnregisterUpdatable(this);
+
+            m_RootElement.style.display = DisplayStyle.None;
 
             return Task.CompletedTask;
         }
 
         Task IModule.OnResumeAsync()
         {
+            m_RootElement.style.display = DisplayStyle.Flex;
+
+            if (m_CarriesCountdown)
+            {
+                UpdateManager.RegisterUpdatable(this);
+            }
+
+            m_InputAdapter.Enable();
+
             return Task.CompletedTask;
         }
 
-        private void SetBattleComplete(BattleCompleteState state)
+        private async Task EndAsync(BattleCompleteState state)
         {
-            // potentially sequence the default flow and just early return if the flag is set
-            // i.e. play victory (if victory disabled, early return), go to spoils (if spoils disabled, early return etc)
-
-            // TODO:
-            // write hp/status effects to save map
-            // add spoils to inventory
+            // TODO: write hp/status effects to save map
 
             m_BattleCompleteStateStore.Set(state);
 
-            if (state == BattleCompleteState.DEFEAT || state == BattleCompleteState.OUT_OF_TIME)
+            if (state == BattleCompleteState.VICTORY)
             {
-                LeaveBattleModuleAsync().FireAndForget();
-                return;
+                m_BattleSpoilsStore.Set(m_EnemySpoils.Roll(m_EnemyGroup, m_Flags));
+
+                if (!HasFlag(BattleFlags.DISABLE_VICTORY_FANFARE))
+                {
+                    await PlayVictoryAsync();
+                }
             }
 
-            if (state == BattleCompleteState.ESCAPE)
-            {
-                TransitionToSpoilsScreenAsync().FireAndForget();
-                return;
-            }
-
-            // at this point we're at state == BattleCompleteState.VICTORY
-
-            if (!HasFlag(BattleFlags.DISABLE_VICTORY_FANFARE))
-            {
-                VictorySequenceAsync().FireAndForget();
-                return;
-            }
-
-            if (!HasFlag(BattleFlags.DISABLE_ITEM_AND_EXP_GAIN))
-            {
-                TransitionToSpoilsScreenAsync().FireAndForget();
-                return;
-            }
-
-            LeaveBattleModuleAsync().FireAndForget();
+            await LeaveBattleModuleAsync();
         }
 
-        private async Task VictorySequenceAsync()
+        private async Task PlayVictoryAsync()
         {
-            Debug.Log("VictorySequenceAsync");
-
             await m_MusicPlayer.StopAsync();
 
             // TODO: use correct victory music ID
@@ -282,25 +278,6 @@ namespace RPGFramework.Battle
 
             // TODO: await any victory dances/ui popup etc
             await Awaitable.WaitForSecondsAsync(4f);
-
-            if (!HasFlag(BattleFlags.DISABLE_ITEM_AND_EXP_GAIN))
-            {
-                await TransitionToSpoilsScreenAsync();
-                return;
-            }
-
-            await LeaveBattleModuleAsync();
-        }
-
-        private Task TransitionToSpoilsScreenAsync()
-        {
-            // TODO:
-            // show UI
-            // wait for input to next screen(s)
-            // repeat until no more screens
-
-            Debug.Log("TransitionToSpoilsScreenAsync");
-            return LeaveBattleModuleAsync();
         }
 
         private Task LeaveBattleModuleAsync()
