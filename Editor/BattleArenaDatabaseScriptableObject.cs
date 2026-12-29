@@ -111,7 +111,7 @@ namespace RPGFramework.Battle.Editor
             BuildPipeline.BuildAssetBundles(m_AssetBundlesPath, arenasToBuild, options, platform);
 
             IAssetBundleFolder folder = new AssetBundleFolder();
-            folder.DeleteAllBut(m_AssetBundlesPath, bundleNames);
+            folder.Tidy(m_AssetBundlesPath, bundleNames);
 
             AssetDatabase.Refresh();
         }
