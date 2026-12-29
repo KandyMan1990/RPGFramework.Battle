@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RPGFramework.Battle.Loaders
 {
-    /// <summary>Loads a battle's arena by the hash of its name, looking it up in the arena database.</summary>
+    /// <summary>Loads a battle's arena by the hash of its name, looking it up in the arenas export listed.</summary>
     public interface IBattleArenaLoader
     {
         /// <summary>Loads the arena named by <paramref name="nameHash" /> into the scene, returning its root.</summary>
@@ -16,20 +16,23 @@ namespace RPGFramework.Battle.Loaders
 
     internal sealed class BattleArenaLoader : IBattleArenaLoader
     {
-        private readonly IBattleArenaDatabase     m_ArenaDatabase;
-        private readonly IBattleArenaPresentation m_ArenaPresentation;
+        private readonly IBattleArenaDatabaseLoader m_DatabaseLoader;
+        private readonly IBattleArenaPresentation   m_ArenaPresentation;
 
-        internal BattleArenaLoader(IBattleArenaDatabase     arenaDatabase,
-                                   IBattleArenaPresentation arenaPresentation)
+        internal BattleArenaLoader(IBattleArenaDatabaseLoader databaseLoader,
+                                   IBattleArenaPresentation   arenaPresentation)
         {
-            m_ArenaDatabase     = arenaDatabase;
+            m_DatabaseLoader    = databaseLoader;
             m_ArenaPresentation = arenaPresentation;
         }
 
-        Task<GameObject> IBattleArenaLoader.LoadAsync(ulong nameHash)
+        // A battle has one arena, so the list is read for it and let go.
+        async Task<GameObject> IBattleArenaLoader.LoadAsync(ulong nameHash)
         {
-            BattleArenaDefinition arenaDefinition = m_ArenaDatabase.Get(nameHash);
-            return m_ArenaPresentation.LoadAsync(arenaDefinition);
+            IBattleArenaDatabase  database        = await m_DatabaseLoader.LoadAsync();
+            BattleArenaDefinition arenaDefinition = database.Get(nameHash);
+
+            return await m_ArenaPresentation.LoadAsync(arenaDefinition);
         }
 
         Task IBattleArenaLoader.UnloadAsync()

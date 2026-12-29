@@ -33,8 +33,10 @@ battle itself, with the Panel Renderer its UI is drawn in. The scene's installer
 - the **Enemy Group Database**, as `IBattleEnemyGroupDatabase`: the enemies each encounter fights;
 - the **Enemy Database**, as `IBattleEnemyDatabase`: every enemy, and what beating it gives. All three databases are made from
   Create › RPG Framework › Battle;
-- the **Battle Audio Provider**, as `IBattleAudioProvider`, and the arena database the Battle Arenas export writes, as
-  `IBattleArenaDatabase`.
+- the **Battle Audio Provider**, as `IBattleAudioProvider`.
+
+The arenas need no binding: Export, on the Game Data window's Battle Arenas tab, writes their list, `Arenas.bin`, and a bundle
+for each into `StreamingAssets`, and the module reads them there.
 
 Your global installer binds what outlives a battle, among it `IBattleSpoilsStore` to `BattleSpoilsStore`.
 

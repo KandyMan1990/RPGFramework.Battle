@@ -3,10 +3,8 @@ using UnityEngine;
 
 namespace RPGFramework.Battle
 {
-    /// <summary>
-    /// How an arena gets into the battle's scene: the game's choice, bound in the battle's installer.
-    /// </summary>
-    public interface IBattleArenaPresentation
+    /// <summary>Puts an arena in the battle's scene, and takes it out again.</summary>
+    internal interface IBattleArenaPresentation
     {
         /// <summary>
         /// Takes an asset to load and returns an instantiated copy of the prefab
@@ -28,15 +26,16 @@ namespace RPGFramework.Battle
 
         async Task<GameObject> IBattleArenaPresentation.LoadAsync(BattleArenaDefinition asset)
         {
-            AssetBundleCreateRequest bundleRequest = AssetBundle.LoadFromFileAsync(asset.AssetPath);
+            AssetBundleCreateRequest bundleRequest = AssetBundle.LoadFromFileAsync(asset.BundlePath);
             await bundleRequest;
 
-            AssetBundleRequest prefabRequest = bundleRequest.assetBundle.LoadAssetWithSubAssetsAsync<GameObject>(asset.AssetName);
+            // The prefab is all its bundle was built to hold.
+            AssetBundleRequest prefabRequest = bundleRequest.assetBundle.LoadAllAssetsAsync<GameObject>();
             await prefabRequest;
 
             m_AssetBundle = bundleRequest.assetBundle;
 
-            GameObject prefab = (GameObject)prefabRequest.asset;
+            GameObject prefab = (GameObject)prefabRequest.allAssets[0];
 
             GameObject[] op = await Object.InstantiateAsync(prefab);
             m_Instance = op[0];

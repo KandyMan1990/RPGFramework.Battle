@@ -1,14 +1,18 @@
 namespace RPGFramework.Battle
 {
-    public sealed class BattleArenaDefinition
+    /// <summary>One of the game's arenas, which <see cref="IBattleArenaPresentation" /> loads.</summary>
+    internal sealed class BattleArenaDefinition
     {
-        public string AssetName { get; }
-        public string AssetPath { get; }
+        /// <summary>The hash of its name, which is its prefab's.</summary>
+        internal ulong Arena { get; }
 
-        public BattleArenaDefinition(string assetName, string assetPath)
+        /// <summary>Where its bundle is.</summary>
+        internal string BundlePath { get; }
+
+        internal BattleArenaDefinition(ulong arena, string bundlePath)
         {
-            AssetName = assetName;
-            AssetPath = assetPath;
+            Arena      = arena;
+            BundlePath = bundlePath;
         }
     }
 }
